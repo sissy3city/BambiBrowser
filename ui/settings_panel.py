@@ -232,6 +232,7 @@ class UnifiedSettingsPanel(QWidget):
         self._load_from_manager()
         self._connect_signals()
         self._update_lock_ui()
+        self._apply_lock_to_controls(self._manager.is_locked)
     
     def _setup_ui(self):
         main_layout = QVBoxLayout()
@@ -271,6 +272,7 @@ class UnifiedSettingsPanel(QWidget):
             }
         """)
         
+        self.tabs.addTab(self._create_general_tab(), "⚙️ General")
         self.tabs.addTab(self._create_playback_tab(), "🎬 Playback")
         self.tabs.addTab(self._create_safety_tab(), "⏱️ Safety Limits")
         self.tabs.addTab(self._create_text_replacer_tab(), "🔄 Text Replacer")
@@ -292,6 +294,57 @@ class UnifiedSettingsPanel(QWidget):
         
         self.setLayout(main_layout)
     
+    def _create_general_tab(self) -> QWidget:
+        from core.autostart import is_enabled as autostart_is_enabled
+
+        widget = QWidget()
+        layout = QVBoxLayout()
+        layout.setSpacing(12)
+        layout.setContentsMargins(15, 15, 15, 15)
+
+        self.autostart_row = ToggleRow(
+            "🚀 Start with Windows",
+            "Launch BambiBrowser automatically at login with administrator privileges"
+        )
+        self.autostart_row.setChecked(autostart_is_enabled())
+        self.autostart_row.toggled.connect(self._on_autostart_toggled)
+        layout.addWidget(self.autostart_row)
+
+        self.autostart_status = QLabel()
+        self.autostart_status.setStyleSheet("font-size: 11px; color: #888; padding: 4px 2px;")
+        self.autostart_status.setWordWrap(True)
+        self._refresh_autostart_status()
+        layout.addWidget(self.autostart_status)
+
+        layout.addStretch()
+        widget.setLayout(layout)
+        return widget
+
+    def _on_autostart_toggled(self, checked: bool):
+        from core.autostart import enable as autostart_enable, disable as autostart_disable
+        if checked:
+            ok, msg = autostart_enable()
+        else:
+            ok, msg = autostart_disable()
+
+        if not ok:
+            QMessageBox.warning(self, "Autostart", f"Could not update autostart:\n{msg}")
+            # Revert toggle without re-triggering signal
+            self.autostart_row.toggle.toggled.disconnect(self._on_autostart_toggled)
+            self.autostart_row.setChecked(not checked)
+            self.autostart_row.toggle.toggled.connect(self._on_autostart_toggled)
+
+        self._refresh_autostart_status()
+
+    def _refresh_autostart_status(self):
+        from core.autostart import is_enabled as autostart_is_enabled
+        if autostart_is_enabled():
+            self.autostart_status.setText("✅ Registered — BambiBrowser will start at login with admin rights.")
+            self.autostart_status.setStyleSheet("font-size: 11px; color: #7dff9a; padding: 4px 2px;")
+        else:
+            self.autostart_status.setText("⏹ Not registered — BambiBrowser will not start automatically.")
+            self.autostart_status.setStyleSheet("font-size: 11px; color: #888; padding: 4px 2px;")
+
     def _create_playback_tab(self) -> QWidget:
         widget = QWidget()
         layout = QVBoxLayout()
@@ -473,34 +526,36 @@ class UnifiedSettingsPanel(QWidget):
         self.replacement_input = QLineEdit()
         self.replacement_input.setPlaceholderText("Replacement (e.g., Bambi)")
         add_layout.addWidget(self.replacement_input)
-        add_btn = QPushButton("➕ Add")
-        add_btn.clicked.connect(self._add_rule)
-        add_layout.addWidget(add_btn)
+        self.add_rule_btn = QPushButton("➕ Add")
+        self.add_rule_btn.clicked.connect(self._add_rule)
+        add_layout.addWidget(self.add_rule_btn)
         layout.addLayout(add_layout)
-        
+
         preset_layout = QHBoxLayout()
         preset_layout.addWidget(QLabel("Presets:"))
+        self.preset_btns = []
         for name in ["Bambi Basic", "Bambi Full", "Bambi Max"]:
             btn = QPushButton(name)
             btn.setStyleSheet("padding: 5px 10px; font-size: 11px;")
             btn.clicked.connect(lambda _, n=name: self._load_preset(n))
             preset_layout.addWidget(btn)
+            self.preset_btns.append(btn)
         preset_layout.addStretch()
         layout.addLayout(preset_layout)
-        
+
         action_layout = QHBoxLayout()
-        reset_btn = QPushButton("🔄 Reset Defaults")
-        reset_btn.clicked.connect(self._reset_rules)
-        action_layout.addWidget(reset_btn)
-        clear_btn = QPushButton("🗑 Clear All")
-        clear_btn.clicked.connect(self._clear_rules)
-        action_layout.addWidget(clear_btn)
-        export_btn = QPushButton("📤 Export")
-        export_btn.clicked.connect(self._export_rules)
-        action_layout.addWidget(export_btn)
-        import_btn = QPushButton("📥 Import")
-        import_btn.clicked.connect(self._import_rules)
-        action_layout.addWidget(import_btn)
+        self.reset_rules_btn = QPushButton("🔄 Reset Defaults")
+        self.reset_rules_btn.clicked.connect(self._reset_rules)
+        action_layout.addWidget(self.reset_rules_btn)
+        self.clear_rules_btn = QPushButton("🗑 Clear All")
+        self.clear_rules_btn.clicked.connect(self._clear_rules)
+        action_layout.addWidget(self.clear_rules_btn)
+        self.export_rules_btn = QPushButton("📤 Export")
+        self.export_rules_btn.clicked.connect(self._export_rules)
+        action_layout.addWidget(self.export_rules_btn)
+        self.import_rules_btn = QPushButton("📥 Import")
+        self.import_rules_btn.clicked.connect(self._import_rules)
+        action_layout.addWidget(self.import_rules_btn)
         action_layout.addStretch()
         layout.addLayout(action_layout)
         
@@ -805,10 +860,9 @@ class UnifiedSettingsPanel(QWidget):
             else:
                 QMessageBox.warning(self, "Error", "Failed to unlock settings.")
     
-    def _on_lock_state_changed(self, locked: bool):
-        self._update_lock_ui()
-        
+    def _apply_lock_to_controls(self, locked: bool):
         enabled = not locked
+        self.autostart_row.setEnabled(enabled)
         self.hardlock_row.setEnabled(enabled)
         self.clickthrough_row.setEnabled(enabled)
         self.opacity_slider.setEnabled(enabled and self.clickthrough_row.isChecked())
@@ -822,6 +876,17 @@ class UnifiedSettingsPanel(QWidget):
         self.rules_table.setEnabled(enabled)
         self.trigger_input.setEnabled(enabled)
         self.replacement_input.setEnabled(enabled)
+        self.add_rule_btn.setEnabled(enabled)
+        self.reset_rules_btn.setEnabled(enabled)
+        self.clear_rules_btn.setEnabled(enabled)
+        self.import_rules_btn.setEnabled(enabled)
+        for btn in self.preset_btns:
+            btn.setEnabled(enabled)
+        # Export is always allowed
+
+    def _on_lock_state_changed(self, locked: bool):
+        self._update_lock_ui()
+        self._apply_lock_to_controls(locked)
     
     def _update_lock_ui(self):
         if self._manager.is_locked:

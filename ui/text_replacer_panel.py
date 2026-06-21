@@ -476,6 +476,10 @@ class TextReplacerPanel(QWidget):
         
         self._load_rules()
         self._update_lock_state()
+
+        saved_enabled = self.settings.value("text_replacer/enabled", False, type=bool)
+        if saved_enabled and self.text_replacer and self.text_replacer.ahk_available:
+            self.text_replacer.start()
     
     def _save_settings(self):
         """Save settings to QSettings."""
@@ -485,12 +489,13 @@ class TextReplacerPanel(QWidget):
             replacement = self.table.item(row, 1)
             if original and replacement:
                 rules[original.text()] = replacement.text()
-        
+
         # Always use auto mode (prefix mode removed)
         self.settings.setValue("text_replacer/rules", json.dumps(rules))
-        
+
         if self.text_replacer:
             self.text_replacer._use_prefix = False
+            self.settings.setValue("text_replacer/enabled", self.text_replacer.is_enabled)
     
     def _update_lock_state(self):
         """Update UI based on lock state."""
@@ -843,6 +848,7 @@ class TextReplacerPanel(QWidget):
     def _on_status_changed(self, enabled: bool):
         """Update UI when status changes."""
         self._update_toggle_button()
+        self._save_settings()
         
         if enabled:
             self.status_label.setText("🟢 ACTIVE - Auto-replace mode")
