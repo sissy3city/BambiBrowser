@@ -1,5 +1,19 @@
+<<<<<<< HEAD
 # Python cache
 *.pyc
 
 # Log files
 *.log
+=======
+# Python cache
+*.pyc
+
+# Log files
+*.log
+
+# build files
+build/
+dist/
+*.spec
+*.zip
+>>>>>>> main
