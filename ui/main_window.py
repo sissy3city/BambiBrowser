@@ -39,6 +39,7 @@ class MainWindow(QMainWindow):
         self._setup_ui()
         self._connect_signals()
         self._apply_settings_to_player()
+        self._apply_initial_text_replacer_state()
     
     def _setup_ui(self):
         central_widget = QWidget()
@@ -105,6 +106,16 @@ class MainWindow(QMainWindow):
         """Apply current settings to player."""
         settings = self.settings_manager.get_player_settings_dict()
         self.player.update_settings(**settings)
+
+    def _apply_initial_text_replacer_state(self):
+        """Start the text replacer on launch if it was enabled when the app last closed."""
+        if not self.text_replacer:
+            return
+        tr = self.settings_manager.text_replacer
+        if tr.rules:
+            self.text_replacer._replacement_rules = tr.rules.copy()
+        if tr.enabled:
+            self.text_replacer.start()
     
     def _apply_text_replacer_settings(self, settings):
         """Apply text replacer settings."""
