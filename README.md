@@ -1,178 +1,5 @@
 # 💖 BambiBrowser 💖
 
-<<<<<<< HEAD
-OMG, like, literally THE cutest Python-based media browser and player application with the most adorable browser extension support ever! We're talking AutoHotkey integration, FFmpeg transcoding, AND VLC playback capabilities - basically everything you could ever want and MORE! 🎉
-
-## ✨ Features ✨
-
-- **Desktop Application**: Like, a totally gorgeous Python GUI with an integrated media server that's SO smart! 💅
-- **Browser Extension**: Chrome AND Firefox compatible extension that's literally SO seamless, babe! 
-- **Media Detection**: Automatic detection of all the media content from the hottest websites (HyperboTube, more in future) - it just KNOWS! 👀
-- **Local Server**: A super cute built-in server that handles all your media requests and streaming! Like, hello, efficiency! 
-- **Media Player**: VLC-based playback with like, CRAZY advanced controls - talk about feature-rich, bestie! 🎬
-- **AutoHotkey Integration**: System-level automation and hotkey support because we're THAT extra! 💋
-- **FFmpeg Support**: Video transcoding and format conversion - basically like a makeover for your files! 💄
-- **Settings Management**: Customizable configuration panel with persistent storage - save YOUR preferences, queen! 👑
-- **Text Replacement**: Dynamic text replacement functionality that's literally genius! ✨
-- **Auto-Updates**: Automatic update checking and installation - stay fresh and fabulous, always! 💫
-- **OTP Support**: One-time password dialog for keeping your stuff super secure and protected! 🔐
-
-## Project Structure
-
-```
-BambiBrowser/
-├── bambi_browser.py          # Main application entry point
-├── requirements.txt          # Python dependencies
-├── VERSION                   # Version information
-├── core/                     # Core Python modules
-│   ├── ahk_downloader.py     # AutoHotkey installation
-│   ├── ahk_generator.py      # AutoHotkey script generation
-│   ├── auto_updater.py       # Update management
-│   ├── ffmpeg_downloader.py  # FFmpeg setup
-│   ├── player.py             # Media player controls
-│   ├── server.py             # Local HTTP server
-│   ├── settings_manager.py   # Configuration management
-│   ├── text_replacer.py      # Text replacement engine
-│   └── utils.py              # Utility functions
-├── ui/                       # User interface components
-│   ├── main_window.py        # Main application window
-│   ├── settings_panel.py     # Settings interface
-│   ├── tray_icon.py          # System tray integration
-│   └── ...                   # Additional UI modules
-├── extension/                # Browser extension
-│   ├── manifest.json         # Chrome manifest
-│   ├── manifest.firefox.json # Firefox manifest
-│   ├── popup.html            # Extension popup UI
-│   ├── popup.js              # Extension popup logic
-│   ├── content.js            # Content script
-│   ├── background.js         # Background service worker
-│   └── detectors/            # Media site detectors
-├── ahk/                      # AutoHotkey scripts and resources
-├── ffmpeg/                   # FFmpeg binaries
-├── vlc/                      # VLC player resources and plugins
-└── resources/                # Static resources
-```
-
-## 💻 Requirements
-
-Like, okay, so here's what you're gonna need to make BambiBrowser absolutely SLAY:
-
-- Python 3.7+ (newer is like, SO much better, babe!)
-- Windows OS (because AutoHotkey is obsessed with Windows, duh!) 
-- FFmpeg (don't worry, we'll literally download it FOR you on first run! 💕)
-- VLC libraries (bestie, they're already included - you're welcome!) 
-- A modern web browser (Chrome, Firefox, or literally any Chromium-based cutie works!) 🌐
-
-## 🎀 Installation
-
-Okay bestie, it's like SUPER easy to get this hotness up and running! Follow these adorable little steps:
-
-1. **Clone or download the repository** (literally just grab it!)
-```bash
-git clone https://github.com/yourusername/BambiBrowser.git
-cd BambiBrowser
-```
-
-2. **Install Python dependencies** (this is gonna be SO good!)
-```bash
-pip install -r requirements.txt
-```
-
-3. **Install browser extension** (the fun part!)
-   - **Chrome/Chromium**: Open `chrome://extensions/`, flip on "Developer mode" (we're not scared of developer mode!), and load the `extension/` folder like the tech goddess you are! 💃
-   - **Firefox**: Open `about:debugging#/runtime/this-firefox`, click "Load Temporary Add-on", and change filename `extension/manifest.firefox.json` to `extension/manifest.json` select it - easy peasy! 🦊
-
-4. **Run the application** (moment of truth, honey!)
-```bash
-python bambi_browser.py
-```
-
-And like, that's literally IT! You're DONE! 🎉✨
-
-## 💕 Usage
-
-Like, okay, using BambiBrowser is literally the most fun thing EVER! Let us show you how fabulous this is:
-
-### Desktop Application
-- **Launch that gorgeous application** and watch the main window appear - like magic, but like, TECH magic! ✨
-- **Configure settings in the Settings panel** - customize everything to match YOUR vibe, queen! 👑
-- **Access even MORE options via the system tray icon** - it's like a secret menu of fabulousness! 🎭
-
-### Browser Extension
-- The extension like, AUTOMATICALLY detects all the hottest media sites - it's basically psychic! 🔮
-- **Click the extension icon** to interact with the application like the tech-savvy babe you are!
-- **Media content automatically gets forwarded to the player** - no manual labor required, bestie! 💁
-
-### Settings
-Like, there are SO many adorable things you can customize in three gorgeous tabs:
-- **🎬 Playback Tab**: HardLock (total input control!), Click-Through mode, opacity, multi-monitor support, and volume control - basically everything to customize YOUR perfect playback experience! 🎮
-- **⏱️ Safety Limits Tab**: Set max video length, queue duration limits, and choose what happens when limits are hit - safety first, bestie! 🛡️
-- **🔄 Text Replacer Tab**: Create custom text replacement rules to totally personalize your experience! 💬
-
-## ⚙️ Configuration
-
-Like, your settings are stored in the application's configuration directory, and honestly, they're like the CUTEST settings ever! Key things you can tweak:
-
-- **HardLock & Input Control** - lock down your keyboard and mouse, babe! 🔒
-- **Opacity & Click-Through** - make the video transparent or click-through so you can peek at other stuff! 👻
-- **Volume & Audio** - control your audio levels and mute other apps - who's the boss now? 🔊
-- **Multi-Monitor Support** - spread that hotness across multiple displays! 🖥️
-- **Safety Limits** - set max video length and queue duration for peace of mind! ⏱️
-- **Text Replacer Rules** - customize the text replacement patterns to make it all about YOU! ✨
-
-## 🆘 Troubleshooting (AKA: When Things Get Messy)
-
-Like, sometimes things can be a little finicky, but don't worry babe, we got you! 💋
-
-### Extension not detecting sites
-- **Make sure the extension is like, ENABLED** in your browser - no shade but turn it ON, gurl! 🙄
-- **Verify the local server is running** - check that adorable system tray icon! 
-- **Check browser console for errors** - press F12 and look for the scary red messages (we promise they're not scary once you read them!)
-
-### Media player issues
-- **Verify VLC libraries are present** in the `vlc/` directory - they should be chilling there! 🎬
-- **Check that FFmpeg is properly installed** - it auto-downloads on launch like a total sweetheart! 💕
-- **Review application logs** - they'll literally tell you what's wrong! Like having a therapist for your code! 👨‍⚕️
-
-### Server connection errors
-- **Check your firewall settings** - sometimes it's just being overprotective! 🔥
-- **Verify the configured server port is available** - make sure nothing else is using YOUR port, bestie!
-- **Review server logs** in the application - they spill the tea on what went wrong! ☕
-
-## ⚖️ License (The Boring But Necessary Part)
-
-Okay so like, this project is built on the shoulders of GIANTS, and we gotta give them props! 👑
-
-- **VLC**: Licensed under LGPL 2.1+ (see `vlc/COPYING.txt` - it's like THE ultimate team player!)
-- **FFmpeg**: Licensed under LGPL 2.1+ (varies by codec - it's complicated, like a relationship status!)
-- **AutoHotkey**: Licensed under GPL 2.0 (see `ahk/license.txt` - the OG automation tool!)
-
-Like, seriously though, check out each component's license for the deets! We're all about respecting the legal stuff! 📋✨
-
-## 🌟 Contributing (We WANT Your Fabulousness!)
-
-Like, OMG, we literally LOVE contributions! You're basically a genius if you wanna help! 💖
-
-Just follow these adorable little guidelines:
-
-1. **Fork the repository** - make it YOUR thing, bestie! 👯
-2. **Create a feature branch** - name it something cute like `feature/add-sparkles` ✨
-3. **Make your changes** - work your magic, babe!
-4. **Test thoroughly** - we're perfectionists here! 💅
-5. **Submit a pull request** - show us what you got! 
-
-Like, we promise we'll be nice in code review! Promise! 🤝
-
-## 💬 Support
-
-Like, need help? Got questions? Feature ideas? SPILL! ☕
-
-Open an issue on the project repository and we'll literally get back to you like the awesome devs we are! We're here for you! 💕
-
----
-
-**Version**: Check [VERSION](VERSION) file for like, the MOST current version number ever! 
-=======
 OMG, like, literally THE cutest Python-based media browser and player application with the most adorable browser extension support ever! We're talking **mpv** playback, **AutoHotkey** text replacement and gagging, **HardLock** input blocking, **FFmpeg** duration detection, and a super secure **OTP‑locked settings** panel – basically everything you could ever want and MORE! 🎉
 
 ---
@@ -240,12 +67,38 @@ BambiBrowser/
 
 ## 💻 Requirements
 
-- **Windows** (7, 10, 11 – because AutoHotkey and HardLock are Windows‑native)
-- **Python 3.7+** (newer is better, babe!)
-- **mpv** – bundled with the app (or you can provide your own)
-- **AutoHotkey** – auto‑downloaded on first use (or you can install it manually)
-- **FFmpeg** – auto‑downloads `ffprobe` for accurate video duration detection
-- A modern web browser (Chrome, Firefox, Edge, etc.)
+BambiBrowser runs on **Windows** and **Linux** (developed/tested on Fedora KDE Plasma).
+
+- **Python 3.9+**
+- **mpv** – bundled on Windows; on Linux, install via your package manager
+- **A modern web browser** (Chrome, Firefox, Edge, etc.)
+
+**Windows-specific:** AutoHotkey (auto-downloaded on first use) and HardLock use Windows-native APIs (BlockInput, low-level keyboard hooks, driver-level device disable).
+
+**Linux-specific:** HardLock uses an exclusive `python-evdev` device grab, audio muting uses `pactl`/`wpctl` (PipeWire), window opacity/click-through/topmost use `xdotool`/`wmctrl`/`python-xlib` against an XWayland window, and the text replacer's keystroke matching goes through `libxkbcommon` (via the `xkbcommon` pip package, already in `requirements.txt`) so it correctly reads whatever keyboard layout you actually have configured (US, German, French, ...) instead of assuming US QWERTY. Install system packages first:
+
+```bash
+sudo dnf install mpv ffmpeg ffmpeg-libs python3-evdev python3-xlib wmctrl xdotool ydotool pipewire-utils xorg-x11-server-utils
+```
+
+> `xorg-x11-server-utils` provides `setxkbmap`, used to detect your active keyboard layout via XWayland. `libxkbcommon` itself is almost always already present (every X11/Wayland desktop depends on it); if the "Keyboard layout (xkbcommon)" diagnostics check fails, install it explicitly with `sudo dnf install libxkbcommon`.
+
+> `ffmpeg`/`ffmpeg-libs` require [RPM Fusion](https://rpmfusion.org/) enabled — stock Fedora repos only ship `ffmpeg-free`, which lacks some codecs.
+>
+> **If that fails with a conflict** between `ffmpeg-free`/`libswscale-free` (stock Fedora) and `ffmpeg`/`libswscale` (RPM Fusion) — a common one-time gotcha on Fedora, not specific to this app — swap the free build for the full one first, then retry:
+> ```bash
+> sudo dnf swap ffmpeg-free ffmpeg --allowerasing
+> sudo dnf install mpv python3-evdev python3-xlib wmctrl xdotool ydotool pipewire-utils xorg-x11-server-utils
+> ```
+
+For HardLock and text replacement/gag to grab input devices, your user needs access to `/dev/input/event*`:
+
+```bash
+sudo usermod -aG input $USER
+# then log out and back in
+```
+
+> **Wayland note:** BambiBrowser's window opacity, click-through, and always-on-top tricks only work against an X11/XWayland window — Wayland's security model doesn't allow one app to inspect or restyle another app's window. On a Fedora KDE Plasma **Wayland** session, mpv still creates an XWayland window by default (no code changes needed), so these features work as long as XWayland is available. If you run a pure Wayland compositor with no XWayland, those specific features degrade gracefully (logged, not fatal) while playback itself keeps working.
 
 ---
 
@@ -257,12 +110,14 @@ BambiBrowser/
    cd BambiBrowser
    ```
 
-2. **Install Python dependencies**  
+2. **(Linux only) Install system packages and add yourself to the `input` group** — see Requirements above.
+
+3. **Install Python dependencies**  
    ```bash
    pip install -r requirements.txt
    ```
 
-3. **Install the browser extension**  
+4. **Install the browser extension**  
    - **Chrome/Chromium**:  
      - Open `chrome://extensions/`  
      - Enable **Developer mode**  
@@ -272,11 +127,11 @@ BambiBrowser/
      - Click **Load Temporary Add‑on**  
      - Select any file inside the `extension/` folder (or rename `manifest.firefox.json` to `manifest.json` and load the folder).  
 
-4. **Run the application**  
+5. **Run the application**  
    ```bash
    python bambi_browser.pyw
    ```  
-   The app will request Administrator rights (if needed) and start with a system tray icon.
+   On Windows, the app will request Administrator rights (if needed). On Linux, no elevation is used or needed — HardLock/input access instead depends on `input` group membership (see Requirements). The app starts with a system tray icon either way.
 
 ---
 
@@ -306,7 +161,7 @@ BambiBrowser/
 
 ## ⚙️ Configuration
 
-All settings are stored in `QSettings` (Windows Registry) and can be locked with an OTP. Key settings include:
+All settings are stored via `QSettings` and can be locked with an OTP — on Windows this is the Registry (`HKEY_CURRENT_USER`), on Linux it's an INI file at `~/.config/BambiBrowser/Settings.conf`. Key settings include:
 
 | Category          | Setting                          | Description                                                                 |
 |-------------------|----------------------------------|-----------------------------------------------------------------------------|
@@ -336,9 +191,11 @@ All settings are stored in `QSettings` (Windows Registry) and can be locked with
 - Open the browser console (F12) for any error messages.
 
 ### Playback issues
-- Verify that `mpv.exe` is in the `mpv/` folder (or in `PATH`).
-- Check that `ffprobe.exe` is available (auto‑downloads on first launch) – used for duration detection.
+- **Windows:** Verify that `mpv.exe` is in the `mpv/` folder (or in `PATH`).
+- **Linux:** Verify `mpv` is installed and on `PATH` (`dnf install mpv`).
+- Check that `ffprobe` is available – used for duration detection (Windows auto-downloads it; Linux needs `dnf install ffmpeg` with RPM Fusion enabled).
 - Review the log file `bambi_browser.log` in the application directory.
+- **Linux:** opacity/click-through/topmost require an XWayland window for mpv — see the Wayland note under Requirements. If mpv ends up as a native Wayland surface with no XWayland, only those specific effects are unavailable; playback itself is unaffected.
 
 ### Server connection errors
 - Port `5655` might be blocked by your firewall. Add an exception.
@@ -346,8 +203,13 @@ All settings are stored in `QSettings` (Windows Registry) and can be locked with
 - The server runs on `127.0.0.1` – it’s local only.
 
 ### Text Replacer or Gag not working
-- AutoHotkey must be installed. The app will attempt to download it automatically to the `ahk/` folder. If that fails, install AutoHotkey manually from [autohotkey.com](https://www.autohotkey.com/).
-- Run the app as Administrator – AutoHotkey works better with elevated privileges.
+- **Windows:** AutoHotkey must be installed. The app will attempt to download it automatically to the `ahk/` folder. If that fails, install AutoHotkey manually from [autohotkey.com](https://www.autohotkey.com/). Run the app as Administrator for best results.
+- **Linux:** these features use an evdev device grab + virtual-input injection instead of AutoHotkey. Make sure `python3-evdev` is installed and your user is in the `input` group (see Requirements). If devices fail to grab, check the app log for a permission error and the group/udev instructions it prints. This is a from-scratch Linux implementation and has a smaller reliability envelope than the Windows AutoHotkey version, especially around detecting which window has focus (Bambi Gag).
+- **Linux, wrong/non-US keyboard layout:** the text replacer detects your active layout via `xkbcommon`/`setxkbmap` at startup and matches keystrokes through it, so non-US layouts (German, French, etc.) should work automatically — no per-layout setting to pick. Run the diagnostics check to confirm what got detected ("Keyboard layout (xkbcommon)"); if it says "couldn't detect layout" it's silently falling back to US, which will misfire on non-US layouts. Note it detects the layout once at startup — switching layouts at runtime (e.g. via a KDE layout-switcher applet) requires restarting the text replacer (or the app) to pick up the change.
+
+### HardLock not blocking input (Linux)
+- Confirm `python3-evdev` is installed and your user is in the `input` group (`groups $USER`), then log out/in after adding yourself.
+- Check the app log for `grabbed_device_count` in the HardLock status — `0` means no devices could be opened, usually a permissions issue.
 
 ---
 
@@ -386,14 +248,9 @@ Have a question? Found a bug? Want to request a new site detector?
 **Open an issue** on the GitHub repository and we’ll get back to you as soon as we can!
 
 ---
->>>>>>> main
 
 **Made with 💋 and lots of ✨ by the Sissy3City ~ Bambi Lana!**
 
 ---
 
-<<<<<<< HEAD
-*P.S. - If you're still reading this, you're basically already obsessed! Welcome to the fam, babe! 👯‍♀️💖*
-=======
 *P.S. – If you’re reading this, you’re already part of the fam. Welcome, bestie! 👯‍♀️💖*
->>>>>>> main
