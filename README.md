@@ -8,7 +8,11 @@ OMG, like, literally THE cutest Python-based media browser and player applicatio
 
 - **Desktop Application** – A gorgeous PyQt6 GUI with an integrated HTTP server that handles extension requests like a dream. 💅
 - **Browser Extension** – Chrome **and** Firefox compatible! Automatically detects videos on supported sites and sends them to the app (with a browser fallback if the app is offline). 🌐
+- **BambiCloud Support** – Detects BambiCloud UUID media links, tests MP3/WAV candidates, and plays the first valid direct CDN file through mpv. ☁️
 - **mpv‑Powered Playback** – Fast, hardware‑accelerated video player that supports **fullscreen**, **multi‑monitor**, **opacity**, **click‑through**, and **HardLock** input lockdown. 🎬
+- **BambiCloud Countdown and Visuals** – Optional countdown from 5 seconds to 5 minutes, followed by a fullscreen spiral during BambiCloud audio playback. 🔢
+- **Custom BambiCloud Animation** – Select a local GIF or video file and play it muted in a fullscreen infinite loop. 🖼️
+- **BambiCloud Color Presets** – Neon, pastel, dark, or custom hex colors for the BambiCloud spiral bands and outlines. 🎨
 - **HardLock™** – System‑wide input blocking at the device level (keyboard, mouse, touch). Locks out **everything** during playback – no escape, bestie! 🔒
 - **Audio Control** – Mute other applications automatically while your video plays, so you stay completely immersed. 🔊
 - **Safety Limits** – Set a maximum video length and queue duration. Choose what happens when limits are hit: block, skip, stop playback, or just warn. Stay in control! ⏱️
@@ -28,38 +32,57 @@ BambiBrowser/
 ├── bambi_browser.pyw         # Main entry point
 ├── requirements.txt          # Python dependencies
 ├── VERSION                   # Version info
-├── core/                     # Backend modules
-│   ├── ahk_manager.py        # AutoHotkey download & script management
-│   ├── audio_muter.py        # System audio muting via pycaw
+├── core/                     # Backend modules (cross-platform + platform dispatchers)
+│   ├── audio_muter.py        # Dispatcher -> windows/audio_muter_windows.py or linux/audio_muter_linux.py
 │   ├── auto_updater.py       # GitHub update checker & installer
+│   ├── autostart.py          # Start-at-login registration (Registry on Windows, .desktop on Linux)
+│   ├── diagnostics.py        # "Run Diagnostics" checks (mpv/evdev/xdotool, permissions, HardLock, per-monitor windows)
 │   ├── duration_helper.py    # Video duration detection (ffprobe, VLC, headers)
-│   ├── ffmpeg_downloader.py  # Downloads ffprobe for accurate duration
-│   ├── gag_manager.py        # Bambi Gag – AutoHotkey‑based text gagging
-│   ├── hard_lock.py          # System‑wide input blocker
-│   ├── player.py             # mpv‑based video player with multi‑screen
+│   ├── ffmpeg_downloader.py  # Downloads ffprobe (Windows only; Linux uses the system package)
+│   ├── gag_manager.py        # Bambi Gag - AutoHotkey on Windows, evdev/uinput on Linux
+│   ├── hard_lock.py          # Dispatcher -> windows/hard_lock_windows.py or linux/hard_lock_linux.py
+│   ├── player.py             # mpv‑based video player with multi‑screen, queue, BambiCloud overlays
 │   ├── server.py             # HTTP server for extension communication
 │   ├── settings_manager.py   # Central settings with OTP lock
-│   ├── text_replacer.py      # OS‑level text replacement (AutoHotkey)
-│   └── utils.py              # Base path, logging setup
+│   ├── text_replacer.py      # OS‑level text replacement - AutoHotkey on Windows, native engine on Linux
+│   ├── utils.py              # Base path, logging setup
+│   ├── window_manager.py     # Dispatcher -> windows/window_manager_windows.py or linux/window_manager_linux.py
+│   ├── windows/               # Windows-only implementations
+│   │   ├── ahk_downloader.py  # AutoHotkey download/extraction
+│   │   ├── ahk_generator.py   # AutoHotkey script generation
+│   │   ├── ahk_manager.py     # AutoHotkey process management
+│   │   ├── audio_muter_windows.py    # pycaw-based audio muting
+│   │   ├── hard_lock_windows.py      # Driver-level keyboard disable + BlockInput + low-level hook
+│   │   └── window_manager_windows.py # win32gui opacity/click-through/topmost
+│   └── linux/                 # Linux-only implementations
+│       ├── _uinput_compat.py       # uinput compatibility shim
+│       ├── audio_muter_linux.py    # pactl/wpctl (PipeWire) audio muting
+│       ├── hard_lock_linux.py      # Exclusive evdev device grab
+│       ├── linux_gag_engine.py     # evdev/uinput-based Bambi Gag
+│       ├── linux_keymap.py         # xkbcommon keyboard layout mapping
+│       ├── linux_text_replacer.py  # evdev/uinput-based text replacement
+│       └── window_manager_linux.py # xdotool/wmctrl/python-xlib opacity/click-through/topmost (XWayland)
 ├── ui/                       # PyQt6 UI components
 │   ├── main_window.py        # Main application window
-│   ├── settings_panel.py     # Unified settings (Playback, Safety, TextReplacer, Gag)
+│   ├── settings_panel.py     # Unified settings (General, Playback, BambiCloud, Safety, TextReplacer, Gag)
 │   ├── otp_dialog.py         # OTP lock/unlock dialog
 │   ├── tray_icon.py          # System tray integration
 │   ├── update_dialog.py      # Update notification & progress
 │   └── styles.py             # Dark theme QSS
 ├── extension/                # Browser extension (Chrome & Firefox)
 │   ├── manifest.json         # Chrome manifest (v3)
-│   ├── manifest.firefox.json # Firefox manifest (rename to use)
+│   ├── manifest.firefox.json # Firefox manifest (v3, rename to use)
 │   ├── background.js         # Service worker / background script
 │   ├── content.js            # Main content script (video detection & fallback)
 │   ├── popup.html            # Extension popup UI
 │   ├── popup.js              # Popup logic (enable/disable, server status)
 │   └── detectors/            # Site‑specific video detectors
-│       └── hypnotube.js      # Hypnotube.com detector
-├── ahk/                      # AutoHotkey binaries (auto‑downloaded if missing)
-├── ffmpeg/                   # ffprobe binary (auto‑downloaded if missing)
-├── mpv/                      # mpv player binaries (bundled or system)
+│       ├── hypnotube.js      # Hypnotube.com detector
+│       ├── bambicloud.js     # BambiCloud.com detector
+│       └── spankbang.js      # Spankbang.com detector
+├── ahk/                      # AutoHotkey binaries (Windows, auto‑downloaded if missing)
+├── ffmpeg/                   # ffprobe binary (Windows, auto‑downloaded if missing)
+├── mpv/                      # mpv player binaries (bundled on Windows, system package on Linux)
 └── resources/                # Icons and static assets
 ```
 
@@ -71,6 +94,7 @@ BambiBrowser runs on **Windows** and **Linux** (developed/tested on Fedora KDE P
 
 - **Python 3.9+**
 - **mpv** – bundled on Windows; on Linux, install via your package manager
+- **Qt Multimedia** – included through PyQt6, used for the BambiCloud custom GIF/video animation
 - **A modern web browser** (Chrome, Firefox, Edge, etc.)
 
 **Windows-specific:** AutoHotkey (auto-downloaded on first use) and HardLock use Windows-native APIs (BlockInput, low-level keyboard hooks, driver-level device disable).
@@ -99,6 +123,8 @@ sudo usermod -aG input $USER
 ```
 
 > **Wayland note:** BambiBrowser's window opacity, click-through, and always-on-top tricks only work against an X11/XWayland window — Wayland's security model doesn't allow one app to inspect or restyle another app's window. On a Fedora KDE Plasma **Wayland** session, mpv still creates an XWayland window by default (no code changes needed), so these features work as long as XWayland is available. If you run a pure Wayland compositor with no XWayland, those specific features degrade gracefully (logged, not fatal) while playback itself keeps working.
+
+> **BambiCloud custom animation on Linux:** a custom GIF plays fine everywhere (Qt's own `QMovie`, no extra backend needed). A custom **video** file goes through Qt Multimedia, which on Linux needs a GStreamer backend (e.g. `sudo dnf install gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-libav`) — without it, `QMediaPlayer` silently fails to play the file at runtime rather than at import time. This hasn't been exercised on Linux yet; if it doesn't work, use a GIF or the built-in spiral instead.
 
 ---
 
@@ -133,16 +159,27 @@ sudo usermod -aG input $USER
    ```  
    On Windows, the app will request Administrator rights (if needed). On Linux, no elevation is used or needed — HardLock/input access instead depends on `input` group membership (see Requirements). The app starts with a system tray icon either way.
 
+### Standalone Windows Build
+
+The repository includes a PyInstaller spec that bundles the desktop application, mpv, AutoHotkey, FFmpeg, resources, and Qt Multimedia support:
+
+```powershell
+.\.venv\Scripts\python.exe -m PyInstaller --clean --noconfirm bambi_browser.spec
+```
+
+The standalone application is created under `dist\bambi_browser\bambi_browser.exe`. Keep the bundled `mpv`, `ahk`, `ffmpeg`, and `resources` folders beside the executable. User-selected BambiCloud custom animation files remain external and are selected at runtime. This packaged build is Windows-only; run Linux from source per the steps above.
+
 ---
 
 ## 💕 Usage
 
 ### Desktop Application
 
-- The main window opens with **three tabs**:
-  1. **🎬 Bambi Player** – Playback settings (HardLock, opacity, click‑through, multi‑monitor, volume, audio muting) and **Safety Limits** (max video length, queue duration).
-  2. **📖 Bambi Dictionary** – Enable OS‑level text replacement, manage your replacement rules, import/export presets.
-  3. **🔇 Bambi Gag** – Enable the gag, set a remote URL for toggling, or use local toggle.
+- The main window opens with **four tabs**:
+  1. **⚙️ General** – Start-at-login toggle and a "Run Diagnostics" check (mpv/evdev/xdotool, permissions, HardLock, per-monitor windows).
+  2. **🎬 Bambi Player** – Playback settings (HardLock, opacity, click‑through, multi‑monitor, volume, audio muting), **Safety Limits** (max single file length, queue duration), and **BambiCloud** (countdown, spiral/custom animation, color scheme).
+  3. **📖 Bambi Dictionary** – Enable OS‑level text replacement, manage your replacement rules, import/export presets.
+  4. **🔇 Bambi Gag** – Enable the gag, set a remote URL for toggling, or use local toggle.
 
 - **Lock your settings** with a 6‑digit BambiCode by clicking the **💾 Save & Lock Settings** button at the bottom. Once locked, no changes can be made without entering the code.
 
@@ -156,6 +193,8 @@ sudo usermod -aG input $USER
 - If the app is **offline**, the extension falls back to **browser fullscreen** with keyboard blocking (limited HardLock) – so you’re never stuck!
 
 - Click the extension icon to see the connection status and toggle the extension on/off.
+
+- On BambiCloud, the extension extracts the UUID and sends MP3/WAV CDN candidates to the desktop app. The app validates each candidate and uses the first available audio file.
 
 ---
 
@@ -171,8 +210,11 @@ All settings are stored via `QSettings` and can be locked with an OTP — on Win
 |                   | Multi‑Monitor                    | Play video across multiple screens.                                        |
 |                   | Mute Other Audio                 | Mutes all other applications during playback (pycaw).                      |
 |                   | Volume                           | Master volume (0–256).                                                     |
-| **Safety**        | Max Video Length                 | Enforce a maximum video duration (5–120 min). Action: Block, Stop, Skip, Warn. |
+| **Safety**        | Max Single File Length           | Enforce a maximum media duration (5–120 min) for Hypnotube and BambiCloud. Action: Block, Stop, Skip, Warn. |
 |                   | Max Queue Duration               | Limit total queue time (30–600 min). Action: Reject, Stop, Clear, Warn.    |
+| **BambiCloud**    | Countdown                        | Optional 5-second to 5-minute preparation countdown for all supported sessions. |
+|                   | Animation                        | Spiral, none, or a local GIF/video in a muted fullscreen loop.              |
+|                   | Color Scheme                     | Changes the BambiCloud spiral band and outline colors; presets or custom hex colors are available. |
 | **Text Replacer** | Enable / Disable                 | Turns OS‑level text replacement on/off.                                    |
 |                   | Rules                            | Custom trigger → replacement pairs.                                        |
 |                   | Presets                          | Quick‑load Bambi L1, L2, L3 presets.                                       |
@@ -196,6 +238,12 @@ All settings are stored via `QSettings` and can be locked with an OTP — on Win
 - Check that `ffprobe` is available – used for duration detection (Windows auto-downloads it; Linux needs `dnf install ffmpeg` with RPM Fusion enabled).
 - Review the log file `bambi_browser.log` in the application directory.
 - **Linux:** opacity/click-through/topmost require an XWayland window for mpv — see the Wayland note under Requirements. If mpv ends up as a native Wayland surface with no XWayland, only those specific effects are unavailable; playback itself is unaffected.
+- For BambiCloud, verify the UUID's CDN MP3/WAV file exists. The server logs the selected URL and skips unavailable candidates.
+
+### Standalone build issues
+- Build with the project virtual environment so PyQt6 Multimedia and PyInstaller use the same interpreter.
+- The standalone build still requires Windows and a working display/audio device.
+- Run the executable from its extracted folder so bundled `mpv`, `ahk`, `ffmpeg`, and `resources` paths remain available.
 
 ### Server connection errors
 - Port `5655` might be blocked by your firewall. Add an exception.
