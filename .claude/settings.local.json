@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -)",
+      "Bash(mpv --version)",
+      "Bash(mpv --list-options)",
+      "Bash(xrandr --listmonitors)",
+      "Bash(python3 -c ' *)",
+      "Bash(pkill -f \"screentest\")",
+      "Bash(env)",
+      "Bash(python3 -c \"import ast; ast.parse\\(open\\('/mnt/Git/BambiBrowser/core/player.py'\\).read\\(\\)\\)\")"
+    ]
+  }
+}

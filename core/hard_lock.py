@@ -11,10 +11,10 @@ class HardLock:
 
     def __init__(self):
         if sys.platform == "win32":
-            from core.hard_lock_windows import WindowsHardLock
+            from core.windows.hard_lock_windows import WindowsHardLock
             self._impl = WindowsHardLock()
         else:
-            from core.hard_lock_linux import LinuxHardLock
+            from core.linux.hard_lock_linux import LinuxHardLock
             self._impl = LinuxHardLock()
 
     @property

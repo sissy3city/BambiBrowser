@@ -238,7 +238,7 @@ class TextReplacer(QObject):
         if sys.platform == "win32":
             self._ahk = AHKManager()
         else:
-            from core.linux_text_replacer import LinuxTextReplacerEngine
+            from core.linux.linux_text_replacer import LinuxTextReplacerEngine
             self._ahk = LinuxTextReplacerEngine()
 
         # Load from settings manager

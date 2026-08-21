@@ -104,7 +104,7 @@ class MPVProcess(QObject):
                 # Force mpv onto XWayland rather than a native Wayland surface.
                 # Wayland doesn't let a client place itself on an arbitrary
                 # monitor - under a native Wayland surface, --screen=N and all
-                # of core/window_manager_linux.py's opacity/click-through/
+                # of core/linux/window_manager_linux.py's opacity/click-through/
                 # topmost handling silently do nothing and every instance
                 # collapses onto the compositor's active output. Stripping
                 # WAYLAND_DISPLAY makes mpv fall back to X11/XWayland, where
