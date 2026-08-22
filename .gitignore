@@ -15,3 +15,7 @@ RELEASE_NOTES.md
 # local/personal config (contains a live IP + token)
 core/lock_config.json
 Substitute.json
+
+#KI and development environment files   
+.claud/
+.vscode/
