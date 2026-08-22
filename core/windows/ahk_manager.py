@@ -1,18 +1,24 @@
 """
-AutoHotkey manager – find, download, generate scripts, and run process.
+AutoHotkey manager - find, download, run, and stop an AutoHotkey script.
+
+Shared by TextReplacer (rule-based replacement script) and GagManager
+(the fixed Bambi Gag script) - each owns its own AHKManager instance and
+its own AHK process. `run_script()`/`stop()` are the generic process
+lifecycle; `start()`/`reload()`/`get_script_preview()` are a convenience
+layer on top for the replacement-rules use case.
 """
 
 import os
 import logging
 import subprocess
 import tempfile
+import time
 import shutil
 import zipfile
 import urllib.request
 from pathlib import Path
 from typing import Optional, Dict
 
-# Import get_base_dir from core.utils
 from core.utils import get_base_dir
 
 logger = logging.getLogger("BambiBrowser.AHKManager")
@@ -21,7 +27,7 @@ AHK_DOWNLOAD_URL = "https://www.autohotkey.com/download/1.1/AutoHotkey_1.1.37.02
 
 
 class AHKManager:
-    """Manages AutoHotkey executable, script generation, and lifecycle."""
+    """Manages one AutoHotkey executable, script file, and process."""
 
     def __init__(self):
         self._ahk_exe: Optional[str] = None
@@ -38,18 +44,24 @@ class AHKManager:
     def is_running(self) -> bool:
         return self._process is not None and self._process.poll() is None
 
-    def start(self, rules: Dict[str, str], use_prefix: bool = False, prefix_char: str = ";") -> bool:
-        """Start AutoHotkey with the given replacement rules."""
+    @property
+    def ahk_path(self) -> Optional[str]:
+        return self._ahk_exe
+
+    def run_script(self, script_content: str, script_name: str = "bambi_script.ahk") -> bool:
+        """Write script_content to a temp file and launch AutoHotkey with it.
+
+        Stops any script this manager is already running first.
+        """
         if not self.is_available:
             logger.error("AutoHotkey not available")
             return False
 
-        self.stop()  # ensure no stale process
+        self.stop()
 
-        script_content = self._generate_script(rules, use_prefix, prefix_char)
         temp_dir = Path(tempfile.gettempdir()) / "BambiBrowser"
         temp_dir.mkdir(exist_ok=True)
-        self._script_path = temp_dir / "bambi_replacements.ahk"
+        self._script_path = temp_dir / script_name
         self._script_path.write_text(script_content, encoding="utf-8")
 
         try:
@@ -58,54 +70,71 @@ class AHKManager:
                 [self._ahk_exe, str(self._script_path)],
                 creationflags=creationflags
             )
-            # brief wait to catch immediate exit
-            import time
             time.sleep(0.3)
             if self._process.poll() is not None:
                 logger.error("AutoHotkey exited immediately")
                 return False
-            logger.info(f"AutoHotkey started with {len(rules)} rules")
+            logger.info(f"AutoHotkey running: {script_name}")
             return True
         except Exception as e:
             logger.error(f"Failed to start AutoHotkey: {e}")
             return False
 
     def stop(self) -> None:
-        """Stop the running AutoHotkey process and clean up script."""
+        """Stop the running AutoHotkey process and clean up its script file."""
         if self._process is not None:
             try:
                 self._process.terminate()
                 self._process.wait(timeout=2)
-            except:
+            except Exception:
                 try:
                     self._process.kill()
-                except:
+                except Exception:
                     pass
+
+            # Force kill if still running - AutoHotkey scripts sometimes ignore terminate().
+            if self._process.poll() is None:
+                try:
+                    import psutil
+                    psutil.Process(self._process.pid).kill()
+                except Exception:
+                    pass
+
+            time.sleep(0.1)
             self._process = None
             logger.info("AutoHotkey stopped")
 
         if self._script_path and self._script_path.exists():
             try:
                 self._script_path.unlink()
-            except:
+            except Exception:
                 pass
+
+    # ---------- Text-replacement convenience API ----------
+    def start(self, rules: Dict[str, str], use_prefix: bool = False, prefix_char: str = ";") -> bool:
+        """Generate a replacement script from rules and run it."""
+        return self.run_script(
+            self._generate_replacement_script(rules, use_prefix, prefix_char),
+            "bambi_replacements.ahk"
+        )
 
     def reload(self, rules: Dict[str, str], use_prefix: bool = False, prefix_char: str = ";") -> bool:
         """Reload with new rules (stop + start)."""
         return self.start(rules, use_prefix, prefix_char)
 
     def get_script_preview(self, rules: Dict[str, str], use_prefix: bool = False, prefix_char: str = ";") -> str:
-        """Return the script that would be generated (for preview)."""
-        return self._generate_script(rules, use_prefix, prefix_char)
+        """Return the replacement script that would be generated (for preview)."""
+        return self._generate_replacement_script(rules, use_prefix, prefix_char)
 
     # ---------- Internal ----------
     def _find_or_download_ahk(self) -> None:
         """Locate AHK executable; if missing, download it."""
         self._ahk_exe = self._find_ahk()
         if self._ahk_exe:
+            logger.info(f"Using AutoHotkey: {self._ahk_exe}")
             return
 
-        logger.info("AutoHotkey not found – attempting to download...")
+        logger.info("AutoHotkey not found - attempting to download...")
         if self._download_ahk():
             self._ahk_exe = self._find_ahk()
             if self._ahk_exe:
@@ -115,36 +144,44 @@ class AHKManager:
         logger.error("Could not obtain AutoHotkey. Please install manually.")
 
     def _find_ahk(self) -> Optional[str]:
-        """Search for AutoHotkey executable in common locations and bundled folder."""
-        base = Path(get_base_dir())  # <-- FIX: use get_base_dir() for bundled location
+        """Search bundled ahk/ folder first, then system installs, then PATH."""
+        ahk_dir = Path(get_base_dir()) / "ahk"
+        preferred = ["AutoHotkeyU64.exe", "AutoHotkey64.exe", "AutoHotkeyU32.exe", "AutoHotkeyA32.exe", "AutoHotkey.exe"]
+        for exe_name in preferred:
+            exe_path = ahk_dir / exe_name
+            if exe_path.exists():
+                logger.info(f"Found portable AutoHotkey: {exe_path}")
+                return str(exe_path)
+        if ahk_dir.exists():
+            for exe in ahk_dir.rglob("AutoHotkey*.exe"):
+                logger.info(f"Found portable AutoHotkey at: {exe}")
+                return str(exe)
+
         candidates = [
-            # System installs
             r"C:\Program Files\AutoHotkey\AutoHotkeyU64.exe",
             r"C:\Program Files\AutoHotkey\AutoHotkey64.exe",
             r"C:\Program Files\AutoHotkey\AutoHotkey.exe",
             r"C:\Program Files (x86)\AutoHotkey\AutoHotkey.exe",
-            # Bundled (next to executable)
-            str(base / "ahk" / "AutoHotkeyU64.exe"),
-            str(base / "ahk" / "AutoHotkey64.exe"),
-            str(base / "ahk" / "AutoHotkey.exe"),
         ]
         for path in candidates:
             if Path(path).exists():
+                logger.info(f"Found AutoHotkey at: {path}")
                 return path
 
-        # PATH fallback
-        import shutil
-        exe = shutil.which("AutoHotkeyU64.exe") or shutil.which("AutoHotkey.exe")
-        return exe
+        ahk_in_path = shutil.which("AutoHotkeyU64.exe") or shutil.which("AutoHotkey.exe")
+        if ahk_in_path:
+            logger.info(f"Found AutoHotkey in PATH: {ahk_in_path}")
+            return ahk_in_path
+        return None
 
     def _download_ahk(self) -> bool:
-        """Download and extract AutoHotkey to the bundled `ahk/` folder."""
-        ahk_dir = Path(get_base_dir()) / "ahk"   # <-- FIX: use get_base_dir()
+        """Download and extract AutoHotkey to the bundled ahk/ folder."""
+        ahk_dir = Path(get_base_dir()) / "ahk"
         ahk_dir.mkdir(parents=True, exist_ok=True)
         zip_path = ahk_dir / "ahk-u64.zip"
 
         try:
-            logger.info(f"Downloading from {AHK_DOWNLOAD_URL} ...")
+            logger.info(f"Downloading AutoHotkey from {AHK_DOWNLOAD_URL}...")
             urllib.request.urlretrieve(AHK_DOWNLOAD_URL, str(zip_path))
         except Exception as e:
             logger.error(f"Download failed: {e}")
@@ -155,7 +192,7 @@ class AHKManager:
                 zf.extractall(ahk_dir)
             zip_path.unlink()
 
-            # Move files from possible subfolder to root ahk/
+            # Move files out of a possible subfolder into the root ahk/ dir.
             for item in ahk_dir.iterdir():
                 if item.is_dir() and item.name.lower() in ("autohotkey", "ahk"):
                     for sub in item.iterdir():
@@ -164,44 +201,39 @@ class AHKManager:
                             shutil.move(str(sub), str(target))
                     shutil.rmtree(item)
 
-            # Ensure at least one AutoHotkey*.exe exists
             if any(ahk_dir.glob("AutoHotkey*.exe")):
+                logger.info("AutoHotkey installed successfully!")
                 return True
-            else:
-                logger.error("No AutoHotkey executable found after extraction")
-                return False
+            logger.error("No AutoHotkey executable found after extraction")
+            return False
         except Exception as e:
             logger.error(f"Extraction failed: {e}")
             return False
 
-    def _generate_script(self, rules: Dict[str, str], use_prefix: bool, prefix_char: str) -> str:
-        """Generate the AHK script content."""
-        lines = [
-            "; BambiBrowser – Auto‑generated Text Replacement",
-            "#NoEnv",
-            "#SingleInstance Force",
-            "#Persistent",
-            "#NoTrayIcon",
-            "SendMode Input",
-            "SetWorkingDir %A_ScriptDir%",
-            ""
+    def _generate_replacement_script(self, rules: Dict[str, str], use_prefix: bool, prefix_char: str) -> str:
+        """Generate the AHK text-replacement script content."""
+        script_lines = [
+            "; ================================================",
+            "; BambiBrowser Auto-Generated Text Replacement",
+            "; ================================================",
+            "", "#NoEnv", "#SingleInstance Force", "#Persistent",
+            "#NoTrayIcon", "SendMode Input", "SetWorkingDir %A_ScriptDir%", ""
         ]
         if use_prefix:
-            lines.append(f"; Prefix mode: type '{prefix_char}' before trigger")
+            script_lines.append(f"; Prefix Mode: Type '{prefix_char}' then trigger word")
+            script_lines.append("")
             for original, replacement in rules.items():
                 if not original or not replacement:
                     continue
-                esc = replacement.replace("`", "``").replace("%", "`%").replace(";", "`;")
-                lines.append(f":*:{prefix_char}{original}::{esc}")
+                escaped = replacement.replace("`", "``").replace("%", "`%").replace(";", "`;")
+                script_lines.append(f":*:{prefix_char}{original}::{escaped}")
         else:
-            lines.append("; Auto‑replace mode (triggers on space/enter)")
+            script_lines.append("; Auto-Replace Mode (Requires Space/Enter after word)")
+            script_lines.append("")
             for original, replacement in rules.items():
                 if not original or not replacement:
                     continue
-                esc = replacement.replace("`", "``").replace("%", "`%").replace(";", "`;")
-                lines.append(f"::{original}::{esc}")
-
-        lines.append("")
-        lines.append("Menu, Tray, Tip, BambiBrowser AHK Active")
-        lines.append('TrayTip, BambiBrowser, Text replacement active!, 3, 1')
-        return "\n".join(lines)
+                escaped = replacement.replace("`", "``").replace("%", "`%").replace(";", "`;")
+                script_lines.append(f"::{original}::{escaped}")
+        script_lines.extend(["", "Menu, Tray, Tip, BambiBrowser AHK Active", "TrayTip, BambiBrowser, Text replacement active!, 3, 1"])
+        return "\n".join(script_lines)

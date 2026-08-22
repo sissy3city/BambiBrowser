@@ -1,19 +1,14 @@
 """Bambi Gag – AutoHotkey based text gagging on Windows, evdev/uinput-based on Linux."""
 
-import os
 import sys
 import logging
-import subprocess
 import tempfile
-import time
 from pathlib import Path
 from typing import Optional, Dict, Any
 
 from PyQt6.QtCore import QObject, pyqtSignal, QTimer
 
 logger = logging.getLogger("BambiBrowser.GagManager")
-
-AHK_DOWNLOAD_URL = "https://www.autohotkey.com/download/1.1/AutoHotkey_1.1.37.02.zip"
 
 
 class GagManager(QObject):
@@ -29,9 +24,6 @@ class GagManager(QObject):
         self._linux_engine = None
 
         if sys.platform == "win32":
-            self._ahk_exe: Optional[str] = None
-            self._process: Optional[subprocess.Popen] = None
-            self._script_path: Optional[Path] = None
             self._state_file: Optional[Path] = None
 
             # Create timer BEFORE loading settings
@@ -39,7 +31,8 @@ class GagManager(QObject):
             self._state_timer.timeout.connect(self._read_state_file)
             self._state_timer.setInterval(1000)
 
-            self._find_or_download_ahk()
+            from core.windows.ahk_manager import AHKManager
+            self._ahk = AHKManager()
         else:
             from core.linux.linux_gag_engine import LinuxGagEngine
             self._linux_engine = LinuxGagEngine()
@@ -55,13 +48,13 @@ class GagManager(QObject):
     def is_available(self) -> bool:
         if self._linux_engine is not None:
             return self._linux_engine.is_available
-        return self._ahk_exe is not None and Path(self._ahk_exe).exists()
+        return self._ahk.is_available
 
     @property
     def is_running(self) -> bool:
         if self._linux_engine is not None:
             return self._linux_engine.is_running
-        return self._process is not None and self._process.poll() is None
+        return self._ahk.is_running
 
     @property
     def is_enabled(self) -> bool:
@@ -98,32 +91,19 @@ class GagManager(QObject):
         return self._start_windows(settings)
 
     def _start_windows(self, settings) -> bool:
-        self.stop()
-        script_content = self._generate_script(settings)
         temp_dir = Path(tempfile.gettempdir()) / "BambiBrowser"
         temp_dir.mkdir(exist_ok=True)
-        self._script_path = temp_dir / "bambi_gag.ahk"
-        self._script_path.write_text(script_content, encoding="utf-8")
         self._state_file = temp_dir / "gag_state.txt"
 
-        try:
-            creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-            self._process = subprocess.Popen(
-                [self._ahk_exe, str(self._script_path)],
-                creationflags=creationflags
-            )
-            time.sleep(0.3)
-            if self._process.poll() is not None:
-                logger.error("Gag script exited immediately")
-                return False
-            self._enabled = True
-            self._state_timer.start()
-            logger.info("Bambi Gag started")
-            return True
-        except Exception as e:
-            logger.error(f"Failed to start gag: {e}")
-            self.error_occurred.emit(str(e))
+        script_content = self._generate_script(settings)
+        if not self._ahk.run_script(script_content, "bambi_gag.ahk"):
+            self.error_occurred.emit("Failed to start Bambi Gag")
             return False
+
+        self._enabled = True
+        self._state_timer.start()
+        logger.info("Bambi Gag started")
+        return True
 
     def stop(self) -> None:
         if self._linux_engine is not None:
@@ -131,36 +111,12 @@ class GagManager(QObject):
             self._enabled = False
             return
 
-        if self._process is not None:
-            try:
-                self._process.terminate()
-                self._process.wait(timeout=2)
-            except:
-                try:
-                    self._process.kill()
-                except:
-                    pass
-
-            # Force kill if still running
-            if self._process.poll() is None:
-                try:
-                    import psutil
-                    psutil.Process(self._process.pid).kill()
-                except Exception:
-                    pass
-
-            time.sleep(0.1)
-            self._process = None
-            logger.info("Bambi Gag stopped")
-
-        if self._script_path and self._script_path.exists():
-            try:
-                self._script_path.unlink()
-            except:
-                pass
-
+        was_running = self._ahk.is_running
+        self._ahk.stop()
         self._state_timer.stop()
         self._enabled = False
+        if was_running:
+            logger.info("Bambi Gag stopped")
 
     def reload(self) -> bool:
         if not self._enabled:
@@ -197,53 +153,6 @@ class GagManager(QObject):
             remote_url = ""
             local_toggle = False
         return Dummy()
-
-    def _find_or_download_ahk(self) -> None:
-        self._ahk_exe = self._find_ahk()
-        if self._ahk_exe:
-            return
-        logger.info("AutoHotkey not found – downloading for Gag...")
-        if self._download_ahk():
-            self._ahk_exe = self._find_ahk()
-
-    def _find_ahk(self) -> Optional[str]:
-        candidates = [
-            r"C:\Program Files\AutoHotkey\AutoHotkeyU64.exe",
-            r"C:\Program Files\AutoHotkey\AutoHotkey64.exe",
-            r"C:\Program Files\AutoHotkey\AutoHotkey.exe",
-            r"C:\Program Files (x86)\AutoHotkey\AutoHotkey.exe",
-            str(self.base_dir / "ahk" / "AutoHotkeyU64.exe"),
-            str(self.base_dir / "ahk" / "AutoHotkey64.exe"),
-            str(self.base_dir / "ahk" / "AutoHotkey.exe"),
-        ]
-        for path in candidates:
-            if Path(path).exists():
-                return path
-        import shutil
-        return shutil.which("AutoHotkeyU64.exe") or shutil.which("AutoHotkey.exe")
-
-    def _download_ahk(self) -> bool:
-        ahk_dir = self.base_dir / "ahk"
-        ahk_dir.mkdir(parents=True, exist_ok=True)
-        zip_path = ahk_dir / "ahk-u64.zip"
-        try:
-            import urllib.request, zipfile, shutil
-            logger.info(f"Downloading from {AHK_DOWNLOAD_URL} ...")
-            urllib.request.urlretrieve(AHK_DOWNLOAD_URL, str(zip_path))
-            with zipfile.ZipFile(zip_path, 'r') as zf:
-                zf.extractall(ahk_dir)
-            zip_path.unlink()
-            for item in ahk_dir.iterdir():
-                if item.is_dir() and item.name.lower() in ("autohotkey", "ahk"):
-                    for sub in item.iterdir():
-                        target = ahk_dir / sub.name
-                        if not target.exists():
-                            shutil.move(str(sub), str(target))
-                    shutil.rmtree(item)
-            return any(ahk_dir.glob("AutoHotkey*.exe"))
-        except Exception as e:
-            logger.error(f"AHK download failed: {e}")
-            return False
 
     def _generate_script(self, settings) -> str:
         remote_url = settings.remote_url.strip() if settings.remote_url else ""
