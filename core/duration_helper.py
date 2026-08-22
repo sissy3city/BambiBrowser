@@ -18,11 +18,6 @@ def get_vlc_path() -> Optional[str]:
     """Get VLC executable path."""
     base_dir = Path(__file__).parent.parent
     
-    # Check bundled VLC first
-    vlc_path = base_dir / "vlc" / "vlc.exe"
-    if vlc_path.exists():
-        return str(vlc_path)
-    
     # Check common installation paths
     candidates = [
         r"C:\Program Files\VideoLAN\VLC\vlc.exe",
