@@ -3,8 +3,9 @@ Windows HardLock implementation.
 
 Combines two lockdown mechanisms:
 - KeyboardDeviceDisabler: disables keyboard device nodes at the driver level
-    (CM_Disable_DevNode), which blocks normal hardware keyboard input while
-    active. Windows reserves the Secure Attention Sequence (Ctrl+Alt+Del).
+  (CM_Disable_DevNode), which blocks all input from the hardware including the
+  Secure Attention Sequence (Ctrl+Alt+Del), since the kernel never receives
+  events from a disabled device node. Requires Administrator.
 - A WH_KEYBOARD_LL low-level hook that suppresses the Win key, Alt+Tab, and
   Ctrl+Esc, as a lighter-weight layer that works even without admin rights.
 Falls back to BlockInput, and then to the keyboard/mouse hook libraries, if
@@ -76,7 +77,7 @@ kernel32 = ctypes.windll.kernel32
 
 
 class KeyboardDeviceDisabler:
-    """Disables present keyboard device nodes via CM_Disable_DevNode."""
+    """Disables every keyboard device node at the driver level via CM_Disable_DevNode."""
 
     _INVALID_HANDLE = ctypes.c_size_t(-1).value
 

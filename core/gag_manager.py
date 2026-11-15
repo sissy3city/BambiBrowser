@@ -33,6 +33,7 @@ class GagManager(QObject):
         self.settings_manager = settings_manager
         self._enabled = False
         self._current_state = False
+        self._linux_engine = None
 
         if sys.platform == "win32":
             from core.windows.windows_gag_engine import WindowsGagEngine
@@ -91,6 +92,8 @@ class GagManager(QObject):
     def stop(self) -> None:
         self._engine.stop()
         self._enabled = False
+        if was_running:
+            logger.info("Bambi Gag stopped")
 
     def reload(self) -> bool:
         if not self._enabled:
