@@ -92,8 +92,6 @@ class GagManager(QObject):
     def stop(self) -> None:
         self._engine.stop()
         self._enabled = False
-        if was_running:
-            logger.info("Bambi Gag stopped")
 
     def reload(self) -> bool:
         if not self._enabled:
