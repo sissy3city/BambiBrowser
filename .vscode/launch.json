@@ -12,11 +12,14 @@
       "cwd": "${workspaceFolder}",
       "justMyCode": true,
       "env": {
-        // Linux: force Qt onto XWayland (the app also does this itself, kept here
-        // so it applies before any early PyQt import while debugging).
-        "QT_QPA_PLATFORM": "xcb",
         // Skip the Windows admin-elevation prompt/relaunch (no-op on Linux, but explicit).
         "BAMBI_SKIP_ADMIN": "1"
+      },
+      // Linux only: force Qt onto XWayland (the app also does this itself, kept here
+      // so it applies before any early PyQt import while debugging). Must not be set
+      // on Windows, where the "xcb" platform plugin does not exist.
+      "linux": {
+        "env": { "QT_QPA_PLATFORM": "xcb" }
       }
     },
     {
@@ -29,8 +32,10 @@
       "cwd": "${workspaceFolder}",
       "justMyCode": true,
       "env": {
-        "QT_QPA_PLATFORM": "xcb",
         "BAMBI_SKIP_ADMIN": "1"
+      },
+      "linux": {
+        "env": { "QT_QPA_PLATFORM": "xcb" }
       }
     },
     {
@@ -42,8 +47,10 @@
       "cwd": "${workspaceFolder}",
       "justMyCode": false,
       "env": {
-        "QT_QPA_PLATFORM": "xcb",
         "BAMBI_SKIP_ADMIN": "1"
+      },
+      "linux": {
+        "env": { "QT_QPA_PLATFORM": "xcb" }
       }
     },
     {
